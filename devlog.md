@@ -7,3 +7,4 @@
 - **Search Enhancements**: Added `shop_id`/`shop_name` for free-shipping bundling; added `sort_by`, price range, `rating_filter`, `official_only`, `preferred_only`, `free_shipping`, `shop_id`, `page_num`.
 - **MCP & Skill**: Built `MCPServer` (`mcp` 2.x) exposing `shopee_search` and `shopee_get_item`; added `.agents/skills/shopee-compare/SKILL.md`.
 - **Cleanup & i18n**: Removed Node/JS artifacts; parameterized `SHOPEE_DOMAIN` and `SHOPEE_LOCALE` for multi-language/region use.
+- **Docs & CDP**: Added `README.md`; added localhost-only `SHOPEE_CDP_URL` option to reuse an existing browser without touching user tabs.

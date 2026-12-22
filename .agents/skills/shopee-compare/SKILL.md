@@ -24,5 +24,5 @@ Use the `shopee-tw` MCP tools (`shopee_search` and `shopee_get_item`) to search 
 
 ## Error & Safety Handling
 
-- If any tool returns `status: "login_required"`, stop immediately and ask the user to run `uv run shopee-login` in their terminal to sign in.
+- If any tool returns `status: "login_required"`, stop immediately and ask the user to sign in (either run `uv run shopee-login`, or sign in within their browser if using `SHOPEE_CDP_URL`).
 - If any tool returns `status: "captcha_required"`, stop immediately and ask the user to complete verification manually in the headed browser window. Never retry in a loop or attempt to bypass verification.

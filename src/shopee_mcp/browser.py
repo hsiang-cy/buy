@@ -6,8 +6,9 @@ import asyncio
 import os
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlparse
 
-from playwright.async_api import BrowserContext, Page, Playwright, Route, async_playwright
+from playwright.async_api import Browser, BrowserContext, Page, Playwright, Route, async_playwright
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BROWSERS_DIR = PROJECT_ROOT / ".browsers" / "playwright"
@@ -51,17 +52,45 @@ def _get_profile_dir() -> Path:
     return Path(env_dir) if env_dir else DEFAULT_PROFILE_DIR
 
 
+def _get_cdp_url() -> Optional[str]:
+    raw = os.environ.get("SHOPEE_CDP_URL", "").strip()
+    if not raw:
+        return None
+    parsed = urlparse(raw)
+    if parsed.scheme not in {"http", "https", "ws", "wss"}:
+        raise ValueError("SHOPEE_CDP_URL must use http(s) or ws(s) scheme.")
+    if parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise ValueError(
+            "SHOPEE_CDP_URL must point to localhost (127.0.0.1 / localhost / ::1) for security."
+        )
+    return raw
+
+
 class BrowserManager:
-    """Manages a single persistent Chromium context shared across MCP tool calls."""
+    """Manages a single persistent Chromium context or a local CDP connection."""
 
     def __init__(self) -> None:
         self._playwright: Optional[Playwright] = None
+        self._cdp_browser: Optional[Browser] = None
         self._context: Optional[BrowserContext] = None
+        self._is_cdp: bool = False
         self._lock = asyncio.Lock()
 
     async def get_context(self, *, headless: Optional[bool] = None, block_noise: bool = True) -> BrowserContext:
         async with self._lock:
             if self._context is not None:
+                return self._context
+
+            cdp_url = _get_cdp_url()
+            if cdp_url:
+                self._playwright = await async_playwright().start()
+                self._cdp_browser = await self._playwright.chromium.connect_over_cdp(cdp_url)
+                self._is_cdp = True
+                self._context = (
+                    self._cdp_browser.contexts[0]
+                    if self._cdp_browser.contexts
+                    else await self._cdp_browser.new_context()
+                )
                 return self._context
 
             _ensure_local_browsers_path()
@@ -101,17 +130,26 @@ class BrowserManager:
             return
         await route.continue_()
 
-    async def new_page(self) -> Page:
-        ctx = await self.get_context()
-        return await ctx.new_page()
+    async def new_page(self, *, block_noise: bool = True) -> Page:
+        ctx = await self.get_context(block_noise=block_noise)
+        page = await ctx.new_page()
+        # In CDP mode, apply route filtering only to pages opened by this tool
+        # so the user's own browser tabs are never affected.
+        if self._is_cdp and block_noise:
+            await page.route("**/*", self._route_filter)
+        return page
 
     async def close(self) -> None:
         async with self._lock:
             if self._context is not None:
                 try:
-                    await self._context.close()
+                    # Never close the user's browser window when connected via CDP.
+                    if not self._is_cdp:
+                        await self._context.close()
                 finally:
                     self._context = None
+            self._cdp_browser = None
+            self._is_cdp = False
             if self._playwright is not None:
                 try:
                     await self._playwright.stop()
