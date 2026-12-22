@@ -32,10 +32,10 @@ def _ensure_local_browsers_path() -> None:
 
 
 def _is_headless() -> bool:
-    return os.environ.get("SHOPEE_HEADLESS", "false").strip().lower() in {
-        "1",
-        "true",
-        "yes",
+    return os.environ.get("SHOPEE_HEADLESS", "true").strip().lower() not in {
+        "0",
+        "false",
+        "no",
     }
 
 
@@ -111,10 +111,33 @@ class BrowserManager:
             env_chrome = os.environ.get("SHOPEE_CHROME_PATH")
             if env_chrome and Path(env_chrome).is_file():
                 launch_kwargs["executable_path"] = env_chrome
-
-            self._context = await self._playwright.chromium.launch_persistent_context(
-                **launch_kwargs
-            )
+                self._context = await self._playwright.chromium.launch_persistent_context(
+                    **launch_kwargs
+                )
+            else:
+                # Prefer system-installed Chrome / Edge (with isolated profile) to avoid
+                # requiring a separate 150MB+ Chromium download, falling back to bundled Chromium.
+                use_bundled = os.environ.get("SHOPEE_USE_BUNDLED_CHROMIUM", "false").strip().lower() in {
+                    "1",
+                    "true",
+                    "yes",
+                }
+                channels: list[Optional[str]] = [None] if use_bundled else ["chrome", "msedge", None]
+                last_err: Optional[Exception] = None
+                for ch in channels:
+                    try:
+                        opts = dict(launch_kwargs)
+                        if ch is not None:
+                            opts["channel"] = ch
+                        self._context = await self._playwright.chromium.launch_persistent_context(
+                            **opts
+                        )
+                        last_err = None
+                        break
+                    except Exception as exc:
+                        last_err = exc
+                if self._context is None and last_err is not None:
+                    raise last_err
             if block_noise:
                 await self._context.route("**/*", self._route_filter)
             return self._context

@@ -196,6 +196,8 @@ async def get_item(
     url: str,
     *,
     include_images: Optional[bool] = None,
+    include_specs: bool = False,
+    include_description: bool = False,
 ) -> dict[str, Any]:
     """Fetch a single Shopee product's variants, prices, stock, and shipping summary."""
     clean_url = _normalize_input_item_url(url)
@@ -236,6 +238,8 @@ async def get_item(
                 captured_pdp,
                 fallback_url=clean_url,
                 include_images=use_images,
+                include_specs=include_specs,
+                include_description=include_description,
             )
             res["source"] = "api"
             return res

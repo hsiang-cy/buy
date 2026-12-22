@@ -8,3 +8,4 @@
 - **MCP & Skill**: Built `MCPServer` (`mcp` 2.x) exposing `shopee_search` and `shopee_get_item`; added `.agents/skills/shopee-compare/SKILL.md`.
 - **Cleanup & i18n**: Removed Node/JS artifacts; parameterized `SHOPEE_DOMAIN` and `SHOPEE_LOCALE` for multi-language/region use.
 - **Docs & CDP**: Added `README.md`; added localhost-only `SHOPEE_CDP_URL` option to reuse an existing browser without touching user tabs.
+- **v0.2.0**: Defaulted headless mode (`SHOPEE_HEADLESS=true`); auto-preferred system Chrome/Edge with isolated profile; added variant `original_price`, opt-in `include_specs` / `include_description`, and `__version__`.

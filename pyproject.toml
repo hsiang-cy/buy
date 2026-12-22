@@ -1,6 +1,6 @@
 [project]
 name = "shopee-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "Token-efficient Shopee Taiwan product search and price comparison MCP server"
 requires-python = ">=3.11"
 dependencies = [

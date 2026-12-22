@@ -1,1 +1,4 @@
-"""Shopee Taiwan search and price comparison MCP server."""
+"""Shopee search and price comparison MCP server."""
+
+__version__ = "0.2.0"
+

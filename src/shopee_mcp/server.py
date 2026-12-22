@@ -67,14 +67,23 @@ async def shopee_search(
 async def shopee_get_item(
     url: str,
     include_images: bool = False,
+    include_specs: bool = False,
+    include_description: bool = False,
 ) -> str:
-    """Get a single Shopee Taiwan product's variant prices, stock, and shipping summary.
+    """Get a single Shopee product's variant prices, stock, and shipping summary.
 
     Args:
-        url: Shopee Taiwan product URL (e.g. "https://shopee.tw/product/8908342/1208304671").
+        url: Shopee product URL (e.g. "https://shopee.tw/product/8908342/1208304671").
         include_images: Include up to 5 product image URLs (default False to save tokens).
+        include_specs: Include product specification attributes table (default False to save tokens).
+        include_description: Include truncated product description (default False to save tokens).
     """
-    result = await get_item(url, include_images=include_images)
+    result = await get_item(
+        url,
+        include_images=include_images,
+        include_specs=include_specs,
+        include_description=include_description,
+    )
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 
 

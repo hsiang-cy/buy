@@ -178,6 +178,8 @@ def normalize_item_detail(
     *,
     fallback_url: str,
     include_images: bool = False,
+    include_specs: bool = False,
+    include_description: bool = False,
 ) -> dict[str, Any]:
     """Normalize /api/v4/pdp/get_pc payload into a token-efficient item dict."""
     data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
@@ -208,6 +210,7 @@ def normalize_item_detail(
         if not isinstance(m, dict):
             continue
         m_price = _to_twd(m.get("price"))
+        m_orig = _to_twd(m.get("price_before_discount"))
         stock = m.get("normal_stock")
         if stock is None:
             stock = m.get("stock")
@@ -216,6 +219,8 @@ def normalize_item_detail(
         }
         if m_price is not None:
             entry["price"] = m_price
+        if m_orig is not None and m_orig != m_price:
+            entry["original_price"] = m_orig
         if stock is not None:
             entry["stock"] = int(stock)
         elif "has_stock" in m:
@@ -238,6 +243,24 @@ def normalize_item_detail(
     shipping = _summarize_shipping(shipping_raw)
     if shipping:
         result["shipping"] = shipping
+
+    if include_specs:
+        raw_attrs = item.get("attributes") or (data.get("product_attributes") or {}).get("attrs") or []
+        specs: dict[str, str] = {}
+        for attr in raw_attrs:
+            if not isinstance(attr, dict):
+                continue
+            k = _truncate(attr.get("name"), 40)
+            v = _truncate(attr.get("value"), 80)
+            if k and v:
+                specs[k] = v
+        if specs:
+            result["specs"] = specs
+
+    if include_description:
+        desc = _truncate(item.get("description"), 600)
+        if desc:
+            result["description"] = desc
 
     if include_images:
         raw_imgs = images_raw.get("images") or []

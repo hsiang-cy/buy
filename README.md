@@ -13,7 +13,8 @@
   * 支援篩選：價格區間（`min_price` / `max_price`）、最低星等（`rating_filter`）、商城限定（`official_only`）、優選賣家（`preferred_only`）、免運（`free_shipping`）。
   * **賣家資訊與同店搜尋**：回傳 `shop_id` 與 `shop_name`，並可指定 `shop_id` 在同一賣場內搜尋商品（方便湊免運）。
 * **商品規格與運費查詢（`shopee_get_item`）**：
-  * 取得單一商品的各規格實際價格、庫存與運費摘要，避免被搜尋頁的「引流最低價規格」誤導。
+  * 取得單一商品的各規格/數量實際價格、原價、庫存與運費摘要，避免被搜尋頁的「引流最低價規格」誤導。
+  * 支援選用參數 `include_specs`（商品規格屬性表）與 `include_description`（精簡商品描述），預設關閉以節省 Token。
 * **極簡輸出（Token Efficiency）**：
   * 僅回傳比價決策所需欄位，自動過濾廣告、追蹤參數、影片與遊戲素材。
   * **圖片預設關閉**（`include_images=False`），需要時才開啟以節省 Token。
@@ -39,9 +40,11 @@ cd buy
 uv sync
 ```
 
-### 2. 安裝本地 Chromium 核心
+### 2. 瀏覽器核心（免手動下載，自動偵測）
 
-將 Playwright Chromium 安裝在專案目錄內的 `.browsers/playwright`：
+工具預設會優先使用系統已安裝的 **Chrome 或 Edge**（搭配專案內完全隔離的 `.browsers/playwright-profile`），**一般使用者無需另外下載 Chromium**。
+
+若電腦未安裝 Chrome / Edge，或希望使用獨立的 Playwright Chromium，可再執行：
 
 **Windows (PowerShell)：**
 ```powershell
@@ -54,26 +57,17 @@ uv run playwright install chromium
 PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers/playwright" uv run playwright install chromium
 ```
 
-### 3. 首次登入蝦皮（二選一）
+### 3. 首次登入蝦皮
 
-#### 方式 A：使用獨立隔離瀏覽器（預設，推薦）
-
-執行以下指令開啟本地瀏覽器視窗並手動登入，登入狀態會保存於 `.browsers/playwright-profile`（與你平常的瀏覽器完全隔離）：
+執行以下指令開啟獨立瀏覽器視窗並手動登入，登入狀態會保存於 `.browsers/playwright-profile`（與你平常的瀏覽器完全隔離）：
 
 ```bash
 uv run shopee-login
 ```
 
-登入完成後，依終端機提示關閉視窗即可。
+登入完成後，依終端機提示關閉視窗即可。後續 MCP Server 預設以**無頭模式（背景執行）**運作，不會跳出視窗。
 
-#### 方式 B：沿用平常正在使用的 Chrome / Edge（免重複登入）
-
-若不想重新登入，可透過本機 CDP 連線至你已登入蝦皮的日常瀏覽器：
-
-1. 在 Chrome / Edge 開啟本機遠端除錯（啟動時加上 `--remote-debugging-port=9222`，或在 Chrome 136+ 前往 `chrome://inspect/#remote-debugging` 開啟）。
-2. 在下方的 MCP Client 設定中加入 `"SHOPEE_CDP_URL": "http://127.0.0.1:9222"`。
-
-> **安全機制**：`SHOPEE_CDP_URL` 僅允許本機位址（`127.0.0.1` / `localhost` / `::1`）；工具只會操作自己開啟的分頁、不會干擾或讀取你的其他分頁，且結束時不會關閉你的瀏覽器視窗。
+> **進階選項（`SHOPEE_CDP_URL`）**：若不想重新登入，也可在啟動日常 Chrome/Edge 時開啟本機遠端除錯（`--remote-debugging-port=9222` 或 `chrome://inspect/#remote-debugging`），並在 MCP 設定加入 `"SHOPEE_CDP_URL": "http://127.0.0.1:9222"`。此選項僅限本機位址（`127.0.0.1` / `localhost` / `::1`），且只會操作工具自己開啟的分頁、結束時不會關閉你的瀏覽器。
 
 ---
 
@@ -95,7 +89,7 @@ uv run shopee-login
       "env": {
         "SHOPEE_DOMAIN": "shopee.tw",
         "SHOPEE_LOCALE": "zh-TW",
-        "SHOPEE_HEADLESS": "false",
+        "SHOPEE_HEADLESS": "true",
         "SHOPEE_INCLUDE_IMAGES": "false"
       }
     }
@@ -109,7 +103,7 @@ uv run shopee-login
 | --- | --- | --- |
 | `SHOPEE_DOMAIN` | `shopee.tw` | 蝦皮站點網域（例如 `shopee.tw`、`shopee.sg`、`shopee.com.my`） |
 | `SHOPEE_LOCALE` | `zh-TW` | 瀏覽器語系設定（例如 `zh-TW`、`en-US`） |
-| `SHOPEE_HEADLESS` | `false` | 是否使用無頭模式。建議維持 `false`，遇到人機驗證時可直接手動處理 |
+| `SHOPEE_HEADLESS` | `true` | 是否使用無頭模式（預設背景執行不跳視窗；遇到人機驗證時可暫改 `false`） |
 | `SHOPEE_INCLUDE_IMAGES` | `false` | 全域控制是否回傳商品圖片 URL |
 | `SHOPEE_PROFILE_DIR` | `.browsers/playwright-profile` | 自訂瀏覽器 Profile 存放路徑 |
 | `SHOPEE_CDP_URL` | *(空)* | 本機 CDP 位址（如 `http://127.0.0.1:9222`），設定後直接連到現有瀏覽器（僅限 localhost） |
