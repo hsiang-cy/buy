@@ -36,14 +36,25 @@ def _detect_block_status(url: str) -> dict[str, Any] | None:
     if "/buyer/login" in lower or "is_logged_in=false" in lower:
         return {
             "status": "login_required",
-            "message": "Shopee login session expired or not logged in. Run `uv run shopee-login` to sign in.",
+            "message": "Shopee login session expired or not logged in. Please sign in manually in the opened browser window, then retry.",
         }
     if "/verify/captcha" in lower or "/verify/traffic" in lower or "/verify/" in lower:
         return {
             "status": "captcha_required",
-            "message": "Shopee triggered human/traffic verification. Please complete it manually in the headed browser.",
+            "message": "Shopee triggered human/traffic verification. Please complete it manually in the opened browser window, then retry.",
         }
     return None
+
+
+async def _handle_block(block: dict[str, Any], target_url: str) -> dict[str, Any]:
+    """Auto-switch to a headed browser window so the user can manually complete login/CAPTCHA."""
+    result = dict(block)
+    try:
+        opened = await browser_manager.open_headed_for_manual_action(target_url)
+        result["headed_window_opened"] = opened
+    except Exception:
+        result["headed_window_opened"] = False
+    return result
 
 
 def _parse_search_dom_fallback(html: str, limit: int | None = None) -> list[dict[str, Any]]:
@@ -151,12 +162,14 @@ async def search_products(
                 break
             block = _detect_block_status(page.url)
             if block is not None:
-                return block
+                await page.close()
+                return await _handle_block(block, search_url)
             await page.wait_for_timeout(500)
 
         block = _detect_block_status(page.url)
         if block is not None:
-            return block
+            await page.close()
+            return await _handle_block(block, search_url)
 
         items: list[dict[str, Any]] = []
         source = "api"
@@ -184,7 +197,8 @@ async def search_products(
             "items": items,
         }
     finally:
-        await page.close()
+        if not page.is_closed():
+            await page.close()
 
 
 def _normalize_input_item_url(url: str) -> str:
@@ -229,12 +243,14 @@ async def get_item(
                 break
             block = _detect_block_status(page.url)
             if block is not None:
-                return block
+                await page.close()
+                return await _handle_block(block, clean_url)
             await page.wait_for_timeout(500)
 
         block = _detect_block_status(page.url)
         if block is not None:
-            return block
+            await page.close()
+            return await _handle_block(block, clean_url)
 
         if captured_pdp is not None:
             res = normalize_item_detail(
@@ -269,4 +285,5 @@ async def get_item(
             res["price"] = int(price_match.group(1).replace(",", ""))
         return res
     finally:
-        await page.close()
+        if not page.is_closed():
+            await page.close()

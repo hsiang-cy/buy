@@ -74,6 +74,7 @@ class BrowserManager:
         self._cdp_browser: Browser | None = None
         self._context: BrowserContext | None = None
         self._is_cdp: bool = False
+        self._is_headless: bool = False
         self._lock = asyncio.Lock()
 
     async def get_context(self, *, headless: bool | None = None, block_noise: bool = True) -> BrowserContext:
@@ -149,9 +150,19 @@ class BrowserManager:
                     raise last_err or RuntimeError("Failed to launch browser context")
 
             ctx = self._context
+            self._is_headless = use_headless
             if block_noise:
                 await ctx.route("**/*", self._route_filter)
             return ctx
+
+    async def open_headed_for_manual_action(self, url: str) -> bool:
+        """Switch to a visible (headed) browser window and open `url` for manual verification/login."""
+        if not self._is_cdp and self._is_headless:
+            await self.close()
+        ctx = await self.get_context(headless=False, block_noise=False)
+        page = await ctx.new_page()
+        await page.goto(url, wait_until="domcontentloaded", timeout=30_000)
+        return True
 
     async def _route_filter(self, route: Route) -> None:
         req = route.request

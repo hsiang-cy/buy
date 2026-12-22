@@ -49,6 +49,5 @@ In this mode, skip the interview, run a broad `shopee_search` right away, presen
 
 ## Runtime Mode & Error Handling
 
-- **Headless by default**: The MCP server runs headless by default (`SHOPEE_HEADLESS=true`) so it does not pop up browser windows during normal searches. Only switch to headed mode (`SHOPEE_HEADLESS=false`) or run `uv run shopee-login` when signing in or resolving a CAPTCHA.
-- If any tool returns `status: "login_required"`, stop immediately and ask the user to sign in (either run `uv run shopee-login`, or sign in within their browser if using `SHOPEE_CDP_URL`).
-- If any tool returns `status: "captcha_required"`, stop immediately and ask the user to complete verification manually in a headed browser window (`SHOPEE_HEADLESS=false` or `uv run shopee-login`). Never retry in a loop or attempt to bypass verification.
+- **Headless by default with automatic headed handoff**: The MCP server runs headless by default (`SHOPEE_HEADLESS=true`) so it does not pop up browser windows during normal searches. If Shopee triggers `captcha_required` or `login_required`, the tool automatically switches to a **visible (headed) browser window** and opens the page for the user.
+- If any tool returns `status: "login_required"` or `status: "captcha_required"`, stop immediately and remind the user to manually complete the sign-in or verification in the opened browser window, then retry once they confirm. Never retry in a loop or attempt to bypass verification.

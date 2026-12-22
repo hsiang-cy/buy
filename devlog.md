@@ -12,3 +12,4 @@
 - **Lint & Skill**: Added strict `ruff` + `ty` (`all = "error"`); added grill-me-style clarification mode with quick-search bypass in `SKILL.md`.
 - **Defaults & Prompting**: Defaulted `shopee_search` to full first page (`limit=None`); defaulted item description cap to 100 chars (`description_max_len`); skill now proactively asks Mode A vs Mode B before searching.
 - **UX & Setup**: Removed `--no-sandbox` banner; switched headless to `--headless=new` with desktop UA; added `shopee-setup` CLI to auto-configure `.mcp.json` and install skill; streamlined `README.md`.
+- **Headed Handoff**: Auto-switch from headless to a visible browser window on `captcha_required` / `login_required` so the user can handle verification manually.
