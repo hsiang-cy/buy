@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import atexit
 import asyncio
+import atexit
+import contextlib
 import json
-from typing import Literal, Optional
 
 from mcp.server.mcpserver import MCPServer
 
@@ -19,13 +19,13 @@ mcp = MCPServer("shopee")
 async def shopee_search(
     query: str,
     sort_by: SortBy = "relevancy",
-    min_price: Optional[int] = None,
-    max_price: Optional[int] = None,
-    rating_filter: Optional[int] = None,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    rating_filter: int | None = None,
     official_only: bool = False,
     preferred_only: bool = False,
     free_shipping: bool = False,
-    shop_id: Optional[int] = None,
+    shop_id: int | None = None,
     page_num: int = 0,
     limit: int = 10,
     include_images: bool = False,
@@ -88,10 +88,8 @@ async def shopee_get_item(
 
 
 def _cleanup() -> None:
-    try:
+    with contextlib.suppress(Exception):
         asyncio.run(browser_manager.close())
-    except Exception:
-        pass
 
 
 atexit.register(_cleanup)

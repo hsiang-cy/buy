@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import Any, Optional
+from typing import Any
 
 SHOPEE_IMAGE_CDN = "https://down-tw.img.susercontent.com/file/"
 PRICE_SCALE = 100_000
@@ -12,7 +12,7 @@ MAX_NAME_LEN = 80
 MAX_ITEM_IMAGES = 5
 
 
-def should_include_images(include_images: Optional[bool] = None) -> bool:
+def should_include_images(include_images: bool | None = None) -> bool:
     if include_images is not None:
         return bool(include_images)
     return os.environ.get("SHOPEE_INCLUDE_IMAGES", "false").strip().lower() in {
@@ -22,8 +22,10 @@ def should_include_images(include_images: Optional[bool] = None) -> bool:
     }
 
 
-def _to_twd(raw_price: Any) -> Optional[int]:
+def _to_twd(raw_price: object) -> int | None:
     if raw_price is None:
+        return None
+    if not isinstance(raw_price, int | float | str):
         return None
     try:
         val = int(raw_price)
@@ -35,8 +37,8 @@ def _to_twd(raw_price: Any) -> Optional[int]:
     return val // PRICE_SCALE if val >= PRICE_SCALE else val
 
 
-def _truncate(text: Optional[str], max_len: int = MAX_NAME_LEN) -> str:
-    if not text:
+def _truncate(text: str | None, max_len: int = MAX_NAME_LEN) -> str:
+    if text is None or not text:
         return ""
     cleaned = re.sub(r"\s+", " ", str(text)).strip()
     if len(cleaned) <= max_len:
@@ -44,8 +46,8 @@ def _truncate(text: Optional[str], max_len: int = MAX_NAME_LEN) -> str:
     return cleaned[: max_len - 1] + "…"
 
 
-def _format_image_url(image_hash: Optional[str]) -> Optional[str]:
-    if not image_hash:
+def _format_image_url(image_hash: str | None) -> str | None:
+    if image_hash is None or not image_hash:
         return None
     s = str(image_hash).strip()
     if not s:
@@ -55,12 +57,12 @@ def _format_image_url(image_hash: Optional[str]) -> Optional[str]:
     return f"{SHOPEE_IMAGE_CDN}{s}"
 
 
-def _clean_product_url(shop_id: Any, item_id: Any) -> str:
+def _clean_product_url(shop_id: int | str, item_id: int | str) -> str:
     domain = os.environ.get("SHOPEE_DOMAIN", "shopee.tw").strip().strip("/") or "shopee.tw"
     return f"https://{domain}/product/{shop_id}/{item_id}"
 
 
-def normalize_search_item(raw: dict[str, Any], *, include_images: bool = False) -> Optional[dict[str, Any]]:
+def normalize_search_item(raw: dict[str, Any], *, include_images: bool = False) -> dict[str, Any] | None:
     """Normalize a single item from /api/v4/search/search_items into a token-efficient dict."""
     asset = raw.get("item_card_displayed_asset") or {}
     data = raw.get("item_data") or {}
@@ -93,7 +95,7 @@ def normalize_search_item(raw: dict[str, Any], *, include_images: bool = False) 
 
     # Rating
     rating_val = (data.get("item_rating") or basic.get("item_rating") or {}).get("rating_star")
-    rating: Optional[float] = None
+    rating: float | None = None
     if rating_val is not None:
         try:
             r = round(float(rating_val), 1)
@@ -142,7 +144,7 @@ def normalize_search_item(raw: dict[str, Any], *, include_images: bool = False) 
 
     if include_images:
         img_url = _format_image_url(asset.get("image") or basic.get("image"))
-        if img_url:
+        if img_url is not None:
             result["image"] = img_url
 
     return result
@@ -182,7 +184,8 @@ def normalize_item_detail(
     include_description: bool = False,
 ) -> dict[str, Any]:
     """Normalize /api/v4/pdp/get_pc payload into a token-efficient item dict."""
-    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    raw_data = payload.get("data")
+    data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else payload
     item = data.get("item") or {}
     shop = data.get("shop_detailed") or {}
     review = data.get("product_review") or {}
@@ -194,7 +197,7 @@ def normalize_item_detail(
     url = _clean_product_url(shop_id, item_id) if (shop_id and item_id) else fallback_url
 
     rating_val = (item.get("item_rating") or {}).get("rating_star") or review.get("rating_star")
-    rating: Optional[float] = None
+    rating: float | None = None
     if rating_val is not None:
         try:
             r = round(float(rating_val), 1)
@@ -264,7 +267,9 @@ def normalize_item_detail(
 
     if include_images:
         raw_imgs = images_raw.get("images") or []
-        img_urls = [u for h in raw_imgs[:MAX_ITEM_IMAGES] if (u := _format_image_url(h))]
+        img_urls = [
+            u for h in raw_imgs[:MAX_ITEM_IMAGES] if (u := _format_image_url(h)) is not None
+        ]
         if img_urls:
             result["images"] = img_urls
 

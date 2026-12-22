@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from pathlib import Path
-from typing import Optional
+from typing import Any
 from urllib.parse import urlparse
 
 from playwright.async_api import Browser, BrowserContext, Page, Playwright, Route, async_playwright
@@ -49,10 +49,10 @@ def get_shopee_domain() -> str:
 
 def _get_profile_dir() -> Path:
     env_dir = os.environ.get("SHOPEE_PROFILE_DIR")
-    return Path(env_dir) if env_dir else DEFAULT_PROFILE_DIR
+    return Path(env_dir) if env_dir is not None and env_dir != "" else DEFAULT_PROFILE_DIR
 
 
-def _get_cdp_url() -> Optional[str]:
+def _get_cdp_url() -> str | None:
     raw = os.environ.get("SHOPEE_CDP_URL", "").strip()
     if not raw:
         return None
@@ -70,19 +70,19 @@ class BrowserManager:
     """Manages a single persistent Chromium context or a local CDP connection."""
 
     def __init__(self) -> None:
-        self._playwright: Optional[Playwright] = None
-        self._cdp_browser: Optional[Browser] = None
-        self._context: Optional[BrowserContext] = None
+        self._playwright: Playwright | None = None
+        self._cdp_browser: Browser | None = None
+        self._context: BrowserContext | None = None
         self._is_cdp: bool = False
         self._lock = asyncio.Lock()
 
-    async def get_context(self, *, headless: Optional[bool] = None, block_noise: bool = True) -> BrowserContext:
+    async def get_context(self, *, headless: bool | None = None, block_noise: bool = True) -> BrowserContext:
         async with self._lock:
             if self._context is not None:
                 return self._context
 
             cdp_url = _get_cdp_url()
-            if cdp_url:
+            if cdp_url is not None:
                 self._playwright = await async_playwright().start()
                 self._cdp_browser = await self._playwright.chromium.connect_over_cdp(cdp_url)
                 self._is_cdp = True
@@ -98,7 +98,7 @@ class BrowserManager:
             profile_dir.mkdir(parents=True, exist_ok=True)
 
             self._playwright = await async_playwright().start()
-            launch_kwargs: dict = {
+            launch_kwargs: dict[str, Any] = {
                 "user_data_dir": str(profile_dir),
                 "headless": _is_headless() if headless is None else headless,
                 "locale": _get_locale(),
@@ -109,7 +109,7 @@ class BrowserManager:
                 ],
             }
             env_chrome = os.environ.get("SHOPEE_CHROME_PATH")
-            if env_chrome and Path(env_chrome).is_file():
+            if env_chrome is not None and Path(env_chrome).is_file():
                 launch_kwargs["executable_path"] = env_chrome
                 self._context = await self._playwright.chromium.launch_persistent_context(
                     **launch_kwargs
@@ -122,8 +122,8 @@ class BrowserManager:
                     "true",
                     "yes",
                 }
-                channels: list[Optional[str]] = [None] if use_bundled else ["chrome", "msedge", None]
-                last_err: Optional[Exception] = None
+                channels: list[str | None] = [None] if use_bundled else ["chrome", "msedge", None]
+                last_err: Exception | None = None
                 for ch in channels:
                     try:
                         opts = dict(launch_kwargs)
@@ -136,11 +136,13 @@ class BrowserManager:
                         break
                     except Exception as exc:
                         last_err = exc
-                if self._context is None and last_err is not None:
-                    raise last_err
+                if self._context is None:
+                    raise last_err or RuntimeError("Failed to launch browser context")
+
+            ctx = self._context
             if block_noise:
-                await self._context.route("**/*", self._route_filter)
-            return self._context
+                await ctx.route("**/*", self._route_filter)
+            return ctx
 
     async def _route_filter(self, route: Route) -> None:
         req = route.request

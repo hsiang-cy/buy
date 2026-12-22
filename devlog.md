@@ -9,3 +9,4 @@
 - **Cleanup & i18n**: Removed Node/JS artifacts; parameterized `SHOPEE_DOMAIN` and `SHOPEE_LOCALE` for multi-language/region use.
 - **Docs & CDP**: Added `README.md`; added localhost-only `SHOPEE_CDP_URL` option to reuse an existing browser without touching user tabs.
 - **v0.2.0**: Defaulted headless mode (`SHOPEE_HEADLESS=true`); auto-preferred system Chrome/Edge with isolated profile; added variant `original_price`, opt-in `include_specs` / `include_description`, and `__version__`.
+- **Lint & Skill**: Added strict `ruff` + `ty` (`all = "error"`); added grill-me-style clarification mode with quick-search bypass in `SKILL.md`.

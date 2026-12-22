@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 from urllib.parse import urlencode
 
 from bs4 import BeautifulSoup
@@ -31,7 +31,7 @@ SORT_QUERY_MAP: dict[str, dict[str, str]] = {
 ITEM_URL_RE = re.compile(r"(?:-i\.|/product/)(\d+)[./](\d+)")
 
 
-def _detect_block_status(url: str) -> Optional[dict[str, Any]]:
+def _detect_block_status(url: str) -> dict[str, Any] | None:
     lower = url.lower()
     if "/buyer/login" in lower or "is_logged_in=false" in lower:
         return {
@@ -53,7 +53,9 @@ def _parse_search_dom_fallback(html: str, limit: int) -> list[dict[str, Any]]:
     seen: set[tuple[str, str]] = set()
 
     for a in soup.find_all("a", href=True):
-        href = a["href"]
+        href = a.get("href")
+        if not isinstance(href, str):
+            continue
         m = ITEM_URL_RE.search(href)
         if not m:
             continue
@@ -87,16 +89,16 @@ async def search_products(
     query: str,
     *,
     sort_by: SortBy = "relevancy",
-    min_price: Optional[int] = None,
-    max_price: Optional[int] = None,
-    rating_filter: Optional[int] = None,
+    min_price: int | None = None,
+    max_price: int | None = None,
+    rating_filter: int | None = None,
     official_only: bool = False,
     preferred_only: bool = False,
     free_shipping: bool = False,
-    shop_id: Optional[int] = None,
+    shop_id: int | None = None,
     page_num: int = 0,
     limit: int = 10,
-    include_images: Optional[bool] = None,
+    include_images: bool | None = None,
 ) -> dict[str, Any]:
     """Search Shopee Taiwan products and return a token-efficient list."""
     limit = max(1, min(int(limit), 30))
@@ -124,7 +126,7 @@ async def search_products(
         params["page"] = page_num
 
     search_url = f"https://{get_shopee_domain()}/search?{urlencode(params)}"
-    captured_payload: Optional[dict[str, Any]] = None
+    captured_payload: dict[str, Any] | None = None
 
     page: Page = await browser_manager.new_page()
     try:
@@ -148,18 +150,18 @@ async def search_products(
             if captured_payload is not None:
                 break
             block = _detect_block_status(page.url)
-            if block:
+            if block is not None:
                 return block
             await page.wait_for_timeout(500)
 
         block = _detect_block_status(page.url)
-        if block:
+        if block is not None:
             return block
 
         items: list[dict[str, Any]] = []
         source = "api"
 
-        if captured_payload and isinstance(captured_payload.get("items"), list):
+        if captured_payload is not None and isinstance(captured_payload.get("items"), list):
             for raw in captured_payload["items"]:
                 if not isinstance(raw, dict):
                     continue
@@ -195,14 +197,14 @@ def _normalize_input_item_url(url: str) -> str:
 async def get_item(
     url: str,
     *,
-    include_images: Optional[bool] = None,
+    include_images: bool | None = None,
     include_specs: bool = False,
     include_description: bool = False,
 ) -> dict[str, Any]:
     """Fetch a single Shopee product's variants, prices, stock, and shipping summary."""
     clean_url = _normalize_input_item_url(url)
     use_images = should_include_images(include_images)
-    captured_pdp: Optional[dict[str, Any]] = None
+    captured_pdp: dict[str, Any] | None = None
 
     page: Page = await browser_manager.new_page()
     try:
@@ -225,12 +227,12 @@ async def get_item(
             if captured_pdp is not None:
                 break
             block = _detect_block_status(page.url)
-            if block:
+            if block is not None:
                 return block
             await page.wait_for_timeout(500)
 
         block = _detect_block_status(page.url)
-        if block:
+        if block is not None:
             return block
 
         if captured_pdp is not None:
@@ -247,7 +249,12 @@ async def get_item(
         # BeautifulSoup fallback
         html = await page.content()
         soup = BeautifulSoup(html, "lxml")
-        title = _truncate(soup.title.string if soup.title and soup.title.string else "", 100)
+        title_str = (
+            soup.title.string
+            if soup.title is not None and soup.title.string is not None
+            else ""
+        )
+        title = _truncate(title_str, 100)
         text = soup.get_text(" ", strip=True)
         price_match = re.search(r"\$\s*([\d,]+)", text)
         res = {

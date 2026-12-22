@@ -3,11 +3,32 @@ name: shopee-compare
 description: Use when searching products, comparing prices, checking variant prices/stock, or finding deals on Shopee Taiwan (蝦皮購物) via the shopee-tw MCP server.
 ---
 
-# Shopee Taiwan Price Comparison Workflow
+# Shopee Price Comparison Workflow
 
-Use the `shopee-tw` MCP tools (`shopee_search` and `shopee_get_item`) to search and compare products on Shopee Taiwan with minimal token usage.
+Use the `shopee-tw` MCP tools (`shopee_search` and `shopee_get_item`) to search and compare products on Shopee with minimal token usage.
 
-## Standard Workflow
+## Mode Selection: Clarify First ("Grill-Me") vs. Quick Search
+
+Choose the right mode based on how specific the user's request is:
+
+### Mode A: Clarify First (Default when the request is broad or ambiguous)
+When the user asks to buy/compare something vague (e.g., "想買無線滑鼠", "推薦維他命", "找個行動電源"), **interview the user relentlessly but concisely** before running searches—similar to a `/grill-me` session:
+- Ask **1–2 high-leverage questions per turn** (never dump a 10-question wall of text).
+- Walk down the decision tree until the buying criteria are concrete:
+  1. **Use case & must-have specs** (e.g., 辦公 vs 電競、重量、接口、容量/錠數、相容性).
+  2. **Budget range** (min/max TWD).
+  3. **Variant / quantity preference** (單入 vs 多入組、特定尺寸/口味).
+  4. **Seller & shipping constraints** (只要商城/優選？需要同店湊免運？急用看台灣現貨？).
+- Offer a recommended default with each question so the user can answer effortlessly.
+- If the user says "先幫我查" / "不管了先看" / "你先搜我再慢慢挑" at any point, **immediately switch to Mode B**.
+
+### Mode B: Quick Search ("不管了，你先查詢，我再慢慢抉擇")
+Switch to this mode immediately when:
+- The user explicitly asks to search first and decide later, OR
+- The user already gave specific model/specs/budget.
+In this mode, skip the interview, run a broad `shopee_search` right away, present a concise comparison of top options (grouped by price tier or key spec differences), and then ask which direction they want to drill into.
+
+## Standard Search & Compare Workflow
 
 1. **Broad Search (`shopee_search`)**:
    - Start with `shopee_search(query=..., sort_by="relevancy" | "sales" | "price_asc" | "price_desc" | "ctime", limit=10)`.
