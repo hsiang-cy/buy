@@ -34,11 +34,28 @@
 
 ### 1. 下載專案並安裝 Python 依賴
 
-```bash
-git clone git@github.com:hsiang-cy/buy.git
-cd buy
-uv sync
-```
+可依需求選擇安裝位置（兩者皆為本地隔離，不污染全域 Python 環境）：
+
+* **方式一：安裝於獨立目錄（多專案共用，推薦）**
+  * Windows (PowerShell)：
+    ```powershell
+    git clone https://github.com/hsiang-cy/buy.git "$HOME\.shopee-mcp"
+    cd "$HOME\.shopee-mcp"
+    uv sync
+    ```
+  * macOS / Linux (bash/zsh)：
+    ```bash
+    git clone https://github.com/hsiang-cy/buy.git ~/.shopee-mcp
+    cd ~/.shopee-mcp
+    uv sync
+    ```
+* **方式二：安裝於當前工作目錄內（完全限於該目錄，不影響家目錄或全域）**
+  ```bash
+  git clone https://github.com/hsiang-cy/buy.git ./.shopee-mcp
+  cd ./.shopee-mcp
+  uv sync
+  ```
+  > 若放進其他 Git 專案內，建議將 `.shopee-mcp/` 加入該專案的 `.gitignore`。
 
 ### 2. 瀏覽器核心（免手動下載，自動偵測）
 
