@@ -1,0 +1,9 @@
+# Devlog
+
+- **Init**: Local-only workspace (`uv` + `jj`), `.gitignore` excludes `.browsers/`, `.venv/`.
+- **Browser**: Switched from Node Chrome to Python Playwright Chromium (`.browsers/playwright`, `.browsers/playwright-profile`); added `shopee-login` CLI; blocked media/games/trackers.
+- **API Discovery**: Verified `/api/v4/search/search_items` (`item_card_displayed_asset` + `item_data`) and `/api/v4/pdp/get_pc` (`item.models`, `shop_detailed`, `product_shipping`).
+- **Scraper & Models**: Dual-layer fetch (API JSON intercept + BeautifulSoup `lxml` fallback); compact JSON output; opt-in images (`include_images=False`); auto-stop on `login_required` / `captcha_required`.
+- **Search Enhancements**: Added `shop_id`/`shop_name` for free-shipping bundling; added `sort_by`, price range, `rating_filter`, `official_only`, `preferred_only`, `free_shipping`, `shop_id`, `page_num`.
+- **MCP & Skill**: Built `MCPServer` (`mcp` 2.x) exposing `shopee_search` and `shopee_get_item`; added `.agents/skills/shopee-compare/SKILL.md`.
+- **Cleanup & i18n**: Removed Node/JS artifacts; parameterized `SHOPEE_DOMAIN` and `SHOPEE_LOCALE` for multi-language/region use.

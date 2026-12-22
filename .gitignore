@@ -1,0 +1,20 @@
+# Local browsers & Chrome profiles (contains login cookies/sessions)
+.browsers/
+
+# Node.js
+node_modules/
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+
+# Logs & temporary files
+*.log
+.DS_Store
+Thumbs.db

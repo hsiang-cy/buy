@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "shopee": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "C:/Users/sean2/Desktop/vb/buy",
+        "run",
+        "shopee-mcp"
+      ],
+      "env": {
+        "SHOPEE_DOMAIN": "shopee.tw",
+        "SHOPEE_LOCALE": "zh-TW",
+        "SHOPEE_HEADLESS": "false",
+        "SHOPEE_INCLUDE_IMAGES": "false"
+      }
+    }
+  }
+}
