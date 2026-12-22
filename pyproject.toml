@@ -13,6 +13,7 @@ dependencies = [
 [project.scripts]
 shopee-mcp = "shopee_mcp.server:main"
 shopee-login = "shopee_mcp.login:main"
+shopee-setup = "shopee_mcp.setup_cmd:main"
 
 [build-system]
 requires = ["hatchling"]

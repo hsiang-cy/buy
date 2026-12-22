@@ -11,3 +11,4 @@
 - **v0.2.0**: Defaulted headless mode (`SHOPEE_HEADLESS=true`); auto-preferred system Chrome/Edge with isolated profile; added variant `original_price`, opt-in `include_specs` / `include_description`, and `__version__`.
 - **Lint & Skill**: Added strict `ruff` + `ty` (`all = "error"`); added grill-me-style clarification mode with quick-search bypass in `SKILL.md`.
 - **Defaults & Prompting**: Defaulted `shopee_search` to full first page (`limit=None`); defaulted item description cap to 100 chars (`description_max_len`); skill now proactively asks Mode A vs Mode B before searching.
+- **UX & Setup**: Removed `--no-sandbox` banner; switched headless to `--headless=new` with desktop UA; added `shopee-setup` CLI to auto-configure `.mcp.json` and install skill; streamlined `README.md`.

@@ -98,16 +98,25 @@ class BrowserManager:
             profile_dir.mkdir(parents=True, exist_ok=True)
 
             self._playwright = await async_playwright().start()
+            use_headless = _is_headless() if headless is None else headless
+            extra_args = ["--disable-blink-features=AutomationControlled"]
+            if use_headless:
+                extra_args.append("--headless=new")
+
             launch_kwargs: dict[str, Any] = {
                 "user_data_dir": str(profile_dir),
-                "headless": _is_headless() if headless is None else headless,
+                "headless": use_headless,
                 "locale": _get_locale(),
                 "viewport": {"width": 1280, "height": 860},
-                "ignore_default_args": ["--enable-automation"],
-                "args": [
-                    "--disable-blink-features=AutomationControlled",
-                ],
+                "ignore_default_args": ["--enable-automation", "--no-sandbox"],
+                "args": extra_args,
             }
+            if use_headless:
+                launch_kwargs["user_agent"] = (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/134.0.0.0 Safari/537.36"
+                )
             env_chrome = os.environ.get("SHOPEE_CHROME_PATH")
             if env_chrome is not None and Path(env_chrome).is_file():
                 launch_kwargs["executable_path"] = env_chrome

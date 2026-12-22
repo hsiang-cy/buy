@@ -57,34 +57,34 @@
   ```
   > 若放進其他 Git 專案內，建議將 `.shopee-mcp/` 加入該專案的 `.gitignore`。
 
-### 2. 瀏覽器核心（免手動下載，自動偵測）
+### 2. 一鍵配置 MCP 與 Skill
 
-工具預設會優先使用系統已安裝的 **Chrome 或 Edge**（搭配專案內完全隔離的 `.browsers/playwright-profile`），**一般使用者無需另外下載 Chromium**。
+執行以下指令，自動在工作目錄建立（或更新）`.mcp.json` 並安裝 `shopee-compare` skill：
 
-若電腦未安裝 Chrome / Edge，或希望使用獨立的 Playwright Chromium，可再執行：
-
-**Windows (PowerShell)：**
-```powershell
-$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.browsers\playwright"
-uv run playwright install chromium
-```
-
-**macOS / Linux (bash/zsh)：**
 ```bash
-PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers/playwright" uv run playwright install chromium
+uv run shopee-setup
 ```
+
+> 若你是安裝在獨立目錄（如 `~/.shopee-mcp`），可指定目標工作目錄：`uv run shopee-setup /path/to/your/workspace`。
 
 ### 3. 首次登入蝦皮
 
-執行以下指令開啟獨立瀏覽器視窗並手動登入，登入狀態會保存於 `.browsers/playwright-profile`（與你平常的瀏覽器完全隔離）：
+執行以下指令開啟獨立瀏覽器視窗並手動登入，登入狀態會保存於 `.browsers/playwright-profile`（自動使用系統 Chrome / Edge，與你平常的瀏覽器完全隔離）：
 
 ```bash
 uv run shopee-login
 ```
 
-登入完成後，依終端機提示關閉視窗即可。後續 MCP Server 預設以**無頭模式（背景執行）**運作，不會跳出視窗。
+登入完成後，依終端機提示關閉視窗，重新載入 MCP Client 即可開始使用。後續預設以**無頭模式（背景執行）**運作，不會跳出視窗。
 
-> **進階選項（`SHOPEE_CDP_URL`）**：若不想重新登入，也可在啟動日常 Chrome/Edge 時開啟本機遠端除錯（`--remote-debugging-port=9222` 或 `chrome://inspect/#remote-debugging`），並在 MCP 設定加入 `"SHOPEE_CDP_URL": "http://127.0.0.1:9222"`。此選項僅限本機位址（`127.0.0.1` / `localhost` / `::1`），且只會操作工具自己開啟的分頁、結束時不會關閉你的瀏覽器。
+---
+
+## 進階選項
+
+* **電腦沒有 Chrome / Edge 時**：可將獨立的 Playwright Chromium 安裝在專案內：
+  * Windows：` $env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.browsers\playwright"; uv run playwright install chromium`
+  * macOS / Linux：`PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers/playwright" uv run playwright install chromium`
+* **沿用日常 Chrome / Edge（`SHOPEE_CDP_URL`）**：若不想重新登入，可在啟動日常瀏覽器時開啟本機遠端除錯（`--remote-debugging-port=9222` 或 `chrome://inspect/#remote-debugging`），並在 `.mcp.json` 加入 `"SHOPEE_CDP_URL": "http://127.0.0.1:9222"`（僅限 localhost，不干擾既有分頁，結束時不關閉瀏覽器）。
 
 ---
 
