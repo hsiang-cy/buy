@@ -7,11 +7,13 @@ description: Use when searching products, comparing prices, checking variant pri
 
 Use the `shopee-tw` MCP tools (`shopee_search` and `shopee_get_item`) to search and compare products on Shopee with minimal token usage.
 
-## Mode Selection: Clarify First ("Grill-Me") vs. Quick Search
+## Mode Selection: Ask Before Searching (Mode A vs. Mode B)
 
-Choose the right mode based on how specific the user's request is:
+Before running the first `shopee_search`, **proactively ask the user** which mode they want (unless they already explicitly stated a mode):
+- **Mode A（精準釐清）**：先透過幾個簡短問題追根究柢確認需求，再精準搜尋比價。
+- **Mode B（直接先查）**：不管了，先直接查第一頁商品，再慢慢挑。
 
-### Mode A: Clarify First (Default when the request is broad or ambiguous)
+### Mode A: Clarify First ("Grill-Me")
 When the user asks to buy/compare something vague (e.g., "想買無線滑鼠", "推薦維他命", "找個行動電源"), **interview the user relentlessly but concisely** before running searches—similar to a `/grill-me` session:
 - Ask **1–2 high-leverage questions per turn** (never dump a 10-question wall of text).
 - Walk down the decision tree until the buying criteria are concrete:
@@ -31,7 +33,7 @@ In this mode, skip the interview, run a broad `shopee_search` right away, presen
 ## Standard Search & Compare Workflow
 
 1. **Broad Search (`shopee_search`)**:
-   - Start with `shopee_search(query=..., sort_by="relevancy" | "sales" | "price_asc" | "price_desc" | "ctime", limit=10)`.
+   - Start with `shopee_search(query=..., sort_by="relevancy" | "sales" | "price_asc" | "price_desc" | "ctime")` — omit `limit` by default to retrieve **all items on the first page** (pass `limit` only if you specifically want fewer results).
    - Keep `include_images=False` (default) unless the user explicitly asks to inspect product photos.
    - Use `min_price` / `max_price`, `rating_filter`, `official_only`, `preferred_only`, or `free_shipping` to narrow down results.
    - Each result includes `shop_id` and `shop_name`; if the user wants to bundle items from the same seller for free shipping, pass `shop_id=...` to search within that seller's shop.
@@ -39,7 +41,8 @@ In this mode, skip the interview, run a broad `shopee_search` right away, presen
 2. **Verify Real Variant Prices (`shopee_get_item`)**:
    - Shopee search results often display the cheapest bait variant (e.g., a cable or single accessory) instead of the main product price.
    - Before recommending top candidates (top 2–4 items), call `shopee_get_item(url=...)` to inspect actual `models` (variant/quantity name, price, original_price, stock) and `shipping`.
-   - Keep `include_specs=False` and `include_description=False` by default; enable them only when the user needs product specifications (e.g., ingredients, dimensions, warranty) or description details.
+   - Keep `include_specs=False` and `include_description=False` by default; enable them only when the user needs product specifications or description details.
+   - When `include_description=True`, the description is truncated to **100 characters by default** (`description_max_len=100`); only pass a larger `description_max_len` (e.g., `500`) if the user explicitly needs the full/longer description.
 
 3. **Present Concise Comparison**:
    - Summarize results in a compact table: product name, actual variant price (TWD), stock status, sold count, rating, shipping, and clean product link.

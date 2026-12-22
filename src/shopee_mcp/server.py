@@ -27,10 +27,10 @@ async def shopee_search(
     free_shipping: bool = False,
     shop_id: int | None = None,
     page_num: int = 0,
-    limit: int = 10,
+    limit: int | None = None,
     include_images: bool = False,
 ) -> str:
-    """Search Shopee Taiwan products and return a concise JSON list for price comparison.
+    """Search Shopee products and return a concise JSON list for price comparison.
 
     Args:
         query: Search keyword (e.g. "無線滑鼠").
@@ -43,7 +43,7 @@ async def shopee_search(
         free_shipping: Filter for free-shipping eligible items.
         shop_id: Optional seller shop_id to search within a specific shop (useful for bundling free shipping).
         page_num: 0-indexed result page number (default 0).
-        limit: Max number of results (default 10, max 30).
+        limit: Optional max number of results (default None = all items on the first page).
         include_images: Include product thumbnail URLs (default False to save tokens).
     """
     result = await search_products(
@@ -69,6 +69,7 @@ async def shopee_get_item(
     include_images: bool = False,
     include_specs: bool = False,
     include_description: bool = False,
+    description_max_len: int = 100,
 ) -> str:
     """Get a single Shopee product's variant prices, stock, and shipping summary.
 
@@ -77,12 +78,14 @@ async def shopee_get_item(
         include_images: Include up to 5 product image URLs (default False to save tokens).
         include_specs: Include product specification attributes table (default False to save tokens).
         include_description: Include truncated product description (default False to save tokens).
+        description_max_len: Max characters for product description when include_description=True (default 100).
     """
     result = await get_item(
         url,
         include_images=include_images,
         include_specs=include_specs,
         include_description=include_description,
+        description_max_len=description_max_len,
     )
     return json.dumps(result, ensure_ascii=False, separators=(",", ":"))
 

@@ -182,6 +182,7 @@ def normalize_item_detail(
     include_images: bool = False,
     include_specs: bool = False,
     include_description: bool = False,
+    description_max_len: int = 100,
 ) -> dict[str, Any]:
     """Normalize /api/v4/pdp/get_pc payload into a token-efficient item dict."""
     raw_data = payload.get("data")
@@ -261,7 +262,8 @@ def normalize_item_detail(
             result["specs"] = specs
 
     if include_description:
-        desc = _truncate(item.get("description"), 600)
+        max_len = max(20, int(description_max_len))
+        desc = _truncate(item.get("description"), max_len)
         if desc:
             result["description"] = desc
 

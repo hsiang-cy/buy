@@ -46,7 +46,7 @@ def _detect_block_status(url: str) -> dict[str, Any] | None:
     return None
 
 
-def _parse_search_dom_fallback(html: str, limit: int) -> list[dict[str, Any]]:
+def _parse_search_dom_fallback(html: str, limit: int | None = None) -> list[dict[str, Any]]:
     """Fallback BeautifulSoup parser when API JSON interception misses."""
     soup = BeautifulSoup(html, "lxml")
     items: list[dict[str, Any]] = []
@@ -79,7 +79,7 @@ def _parse_search_dom_fallback(html: str, limit: int) -> list[dict[str, Any]]:
         if price is not None:
             entry["price"] = price
         items.append(entry)
-        if len(items) >= limit:
+        if limit is not None and len(items) >= limit:
             break
 
     return items
@@ -97,11 +97,11 @@ async def search_products(
     free_shipping: bool = False,
     shop_id: int | None = None,
     page_num: int = 0,
-    limit: int = 10,
+    limit: int | None = None,
     include_images: bool | None = None,
 ) -> dict[str, Any]:
-    """Search Shopee Taiwan products and return a token-efficient list."""
-    limit = max(1, min(int(limit), 30))
+    """Search Shopee products and return a token-efficient list."""
+    effective_limit = max(1, min(int(limit), 100)) if limit is not None else None
     page_num = max(0, int(page_num))
     use_images = should_include_images(include_images)
 
@@ -169,12 +169,12 @@ async def search_products(
                 if norm is None:
                     continue
                 items.append(norm)
-                if len(items) >= limit:
+                if effective_limit is not None and len(items) >= effective_limit:
                     break
         else:
             source = "dom_fallback"
             html = await page.content()
-            items = _parse_search_dom_fallback(html, limit=limit)
+            items = _parse_search_dom_fallback(html, limit=effective_limit)
 
         return {
             "status": "ok",
@@ -200,6 +200,7 @@ async def get_item(
     include_images: bool | None = None,
     include_specs: bool = False,
     include_description: bool = False,
+    description_max_len: int = 100,
 ) -> dict[str, Any]:
     """Fetch a single Shopee product's variants, prices, stock, and shipping summary."""
     clean_url = _normalize_input_item_url(url)
@@ -242,6 +243,7 @@ async def get_item(
                 include_images=use_images,
                 include_specs=include_specs,
                 include_description=include_description,
+                description_max_len=description_max_len,
             )
             res["source"] = "api"
             return res
